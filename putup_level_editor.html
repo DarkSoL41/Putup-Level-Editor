@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title id="pageTitle">Putup — Level Editor v1.0</title>
+<style>
+  :root{
+    --bg: #0a0f0a;
+    --panel: #10160f;
+    --brick: #1f8a3d;
+    --brick-dark: #14601f;
+    --ink: #d8ffd8;
+    --dim: #6c8f6c;
+    --amber: #ffcc33;
+    --red: #e4392f;
+    --cyan: #35d7d1;
+    --mono: "IBM Plex Mono", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { max-width: 100%; }
+  body {
+    margin: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+    background: repeating-linear-gradient(135deg, #060a06 0 2px, #080c08 2px 4px);
+    color: var(--ink);
+    font-family: var(--mono);
+    min-height: 100vh;
+    padding: 24px;
+  }
+  h1 {
+    font-size: 20px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--amber);
+    text-shadow: 0 0 8px rgba(255,204,51,.35);
+    margin: 0 0 4px;
+  }
+  .sub { color: var(--dim); font-size: 12px; margin-bottom: 20px; }
+  .footer-credit {
+    margin-top: 24px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--brick-dark);
+    color: var(--dim);
+    font-size: 11px;
+    text-align: center;
+  }
+  .footer-credit b { color: var(--amber); }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(230px,280px) minmax(320px,1fr) minmax(200px,260px);
+    gap: 20px;
+    align-items: start;
+    max-width: 100%;
+  }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 22px;
+    background: var(--panel);
+    border: 2px solid var(--brick-dark);
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-bottom: 20px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .tb-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tb-group label { font-size: 12px; color: var(--dim); }
+  .tb-group button { width: auto; white-space: nowrap; }
+  .tb-filename { font-size: 11px; color: var(--dim); }
+  .tb-status {
+    font-size: 12px;
+    color: var(--cyan);
+    flex: 1 1 220px;
+    min-width: 160px;
+  }
+  .tb-status.err { color: var(--red); }
+  .raw-tag {
+    font-size: 10px;
+    color: var(--dim);
+    font-weight: normal;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .lang-btn {
+    width: auto;
+    padding: 5px 10px;
+    font-size: 11px;
+    opacity: .5;
+  }
+  .lang-btn.active {
+    opacity: 1;
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+  .panel {
+    background: var(--panel);
+    border: 2px solid var(--brick-dark);
+    border-radius: 4px;
+    padding: 14px;
+    min-width: 0;       /* allow the panel to shrink below its content's natural width inside the grid track */
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .panel h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--dim);
+    margin: 0 0 10px;
+    border-bottom: 1px dashed var(--brick-dark);
+    padding-bottom: 6px;
+    overflow-wrap: break-word;
+  }
+  button, input[type=file], select, input[type=number] {
+    font-family: var(--mono);
+    background: #0d150c;
+    color: var(--ink);
+    border: 1px solid var(--brick);
+    border-radius: 3px;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  .panel > .row > button,
+  .panel > button {
+    width: 100%;
+  }
+  button {
+    cursor: pointer;
+    background: var(--brick-dark);
+    transition: background .12s, transform .05s;
+  }
+  button:hover { background: var(--brick); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  .row { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap: wrap; }
+  label { font-size: 12px; color: var(--dim); }
+  #status {
+    font-size: 12px;
+    color: var(--cyan);
+    min-height: 34px;
+    line-height: 1.5;
+  }
+  #status.err { color: var(--red); }
+
+  #gridWrap { display:flex; justify-content:center; max-width: 100%; }
+  canvas {
+    image-rendering: pixelated;
+    border: 3px solid var(--brick-dark);
+    cursor: crosshair;
+    background: #000;
+    user-select: none;
+    max-width: 100%;
+    height: auto;        /* scale down on narrow screens; click math already accounts for this via getBoundingClientRect */
+    display: block;
+  }
+
+  .palette { display:grid; grid-template-columns: repeat(2,1fr); gap:6px; }
+  .swatch {
+    display:flex; align-items:center; gap:8px;
+    padding: 6px 8px;
+    border: 1px solid var(--brick-dark);
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 11px;
+    background: #0d150c;
+  }
+  .swatch.selected { border-color: var(--amber); box-shadow: 0 0 6px rgba(255,204,51,.4); }
+  .swatch.custom { border-style: dashed; }
+  .swatch .chip { width: 16px; height:16px; border-radius:2px; flex-shrink:0; border: 1px solid rgba(255,255,255,.2); }
+  .swatch .code { color: var(--dim); margin-left:auto; }
+
+  .hex-box textarea {
+    width: 100%; height: 80px;
+    background: #060a06;
+    color: var(--dim);
+    border: 1px solid var(--brick-dark);
+    font-family: var(--mono);
+    font-size: 10px;
+    resize: vertical;
+  }
+  .hover-info {
+    font-size: 12px;
+    color: var(--dim);
+    min-height: 18px;
+  }
+  .legend-note {
+    font-size: 10.5px;
+    color: var(--dim);
+    line-height: 1.5;
+    margin-top: 10px;
+  }
+  .warn {
+    background: #241a08;
+    border: 1px solid #6b4a12;
+    color: #ffcc33;
+    font-size: 11px;
+    padding: 8px 10px;
+    border-radius: 3px;
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .keys {
+    font-size: 10.5px;
+    color: var(--dim);
+    line-height: 1.6;
+    margin-top: 10px;
+    border-top: 1px dashed var(--brick-dark);
+    padding-top: 8px;
+  }
+  .keys b { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<h1 id="mainTitle">■ PUTUP — LEVEL EDITOR (v1.0)</h1>
+
+<div class="toolbar">
+  <div class="tb-group">
+    <button id="langEnBtn" class="lang-btn" type="button">EN</button>
+    <button id="langRuBtn" class="lang-btn" type="button">RU</button>
+  </div>
+  <div class="tb-group">
+    <input type="file" id="fileInput" accept=".dat" style="display:none;">
+    <button id="fileTrigger" type="button">📂 <span id="fileTriggerLabel">Open .DAT</span></button>
+    <span id="fileNameShown" class="tb-filename"></span>
+  </div>
+  <div class="tb-group">
+    <label for="levelSel" id="levelLabel">Level:</label>
+    <select id="levelSel" disabled></select>
+  </div>
+  <div class="tb-group">
+    <button id="undoBtn" disabled>↶ <span id="undoLabel">Undo (Ctrl+Z)</span></button>
+    <button id="saveBtn" disabled>⭳ <span id="saveLabel">Save .DAT</span></button>
+  </div>
+  <div class="tb-group tb-status" id="status">Load PUTUP7.DAT to begin.</div>
+</div>
+
+<div class="layout">
+
+  <div class="panel">
+    <h2 id="hdrPanelTitle">Level Header (8 bytes)</h2>
+    <div class="row" style="flex-direction:column; align-items:stretch;">
+      <label id="enemy1Label"><span class="lbl-text">Enemy #1</span> <span id="enemy1Raw" class="raw-tag"></span></label>
+      <select id="enemy1Type">
+        <option value="1">1-2 — rogach (horizontal)</option>
+        <option value="3">3-4 — hat (vertical)</option>
+        <option value="5">5-8 — smiley (flying)</option>
+      </select>
+      <button id="place1Btn" style="margin-top:4px;">⌖ <span class="place-label">Click to place on the map</span></button>
+    </div>
+    <div class="row" style="flex-direction:column; align-items:stretch; margin-top:8px;">
+      <label id="enemy2Label"><span class="lbl-text">Enemy #2</span> <span id="enemy2Raw" class="raw-tag"></span></label>
+      <select id="enemy2Type">
+        <option value="1">1-2 — rogach (horizontal)</option>
+        <option value="3">3-4 — hat (vertical)</option>
+        <option value="5">5-8 — smiley (flying)</option>
+      </select>
+      <button id="place2Btn" style="margin-top:4px;">⌖ <span class="place-label">Click to place on the map</span></button>
+    </div>
+    <div class="row" style="flex-direction:column; align-items:stretch; margin-top:8px;">
+      <label id="exitLabel">Exit spawn point (bytes 1-2)</label>
+      <span id="exitCoord" style="font-size:11px;color:var(--cyan);margin:2px 0;">—</span>
+      <button id="placeExitBtn">⌖ <span class="place-exit-label">Click to place the exit</span></button>
+    </div>
+    <div class="hex-box"><textarea id="headerHex" readonly>—</textarea></div>
+    <div class="legend-note" id="ballNote">
+      <b style="color:var(--amber);" id="ballNoteBold">Ball count needed for the exit is NOT in the level header.</b>
+      <span id="ballNoteRest">Based on in-game testing, it depends on the level number and is hardcoded
+      in the EXE (like the player start and enemy count), not stored in the file:</span><br>
+      <span id="ballNoteLevels">levels 1-9 → 1 ball · 10-19 → 2 · 20-29 → 3 · 30-39 → 4 · 40-49 → 5 · 50+ → 6.</span>
+      <span id="ballNoteExtra">Extra balls placed beyond the required amount have no effect on the exit.</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 id="mapPanelTitle">Level Map (16 × 11 tiles)</h2>
+    <div id="gridWrap"><canvas id="grid" width="512" height="352"></canvas></div>
+    <div class="hover-info" id="hoverInfo">&nbsp;</div>
+    <div class="keys">
+      <b>LMB</b> <span id="keysLmb">(hold and drag) — paint the selected tile</span><br>
+      <b>RMB</b> <span id="keysRmb">(hold and drag) — erase (sets "empty")</span><br>
+      <b>Ctrl+Z</b> <span id="keysUndo">— undo last stroke</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 id="palPanelTitle">Tile Palette</h2>
+    <div class="palette" id="palette"></div>
+    <div class="legend-note" id="legendNote"></div>
+  </div>
+
+</div>
+
+<div class="footer-credit" id="footerCredit">
+  Reverse engineering and editor development by <b>DarkSoL41</b> (Discord: darksol41),
+  with support and help from Claude AI (Anthropic).
+</div>
+
+<script>
+const HEADER_SIZE = 8;
+const RECORD_SIZE = 184;
+const MAP_ROWS = 11;
+const MAP_COLS = 16;
+const MAP_BYTES = MAP_ROWS * MAP_COLS;
+const CELL = 32;
+
+// Tile colours (language-independent; labels come from I18N below).
+const TILE_COLOR = {
+  0:'#000000', 1:'#1f8a3d', 2:'#5a7a5a', 3:'#35d7d1', 4:'#2fae4c',
+  5:'#ff6a1f', 6:'#ffe066', 7:'#0f5c22', 8:'#35d7d1', 9:'#e4392f',
+  10:'#c81f1f', 11:'#e0b800', 12:'#8a3fd1', 13:'#c81f3a',
+};
+
+// ---- Internationalisation ------------------------------------------------
+// All user-facing strings live here. Default language is English; a toggle
+// in the toolbar lets the user switch to Russian at runtime.
+const I18N = {
+en: {
+  pageTitle: 'Putup — Level Editor v1.0',
+  mainTitle: '■ PUTUP — LEVEL EDITOR (v1.0)',
+  openDat: 'Open .DAT',
+  levelLabel: 'Level:',
+  undo: 'Undo (Ctrl+Z)',
+  save: 'Save .DAT',
+  statusDefault: 'Load PUTUP7.DAT to begin.',
+  hdrPanelTitle: 'Level Header (8 bytes)',
+  enemyLabel: n => `Enemy #${n}`,
+  enemyOptions: ['1-2 — rogach (horizontal)', '3-4 — hat (vertical)', '5-8 — smiley (flying)'],
+  placeOnMap: 'Click to place on the map',
+  placingClick: '● Click on the map...',
+  exitLabel: 'Exit spawn point (bytes 1-2)',
+  placeExit: 'Click to place the exit',
+  ballNote: 'Ball count needed for the exit is NOT in the level header.',
+  ballNoteRest: 'Based on in-game testing, it depends on the level number and is hardcoded in the EXE (like the player start and enemy count), not stored in the file:',
+  ballNoteLevels: 'levels 1-9 → 1 ball · 10-19 → 2 · 20-29 → 3 · 30-39 → 4 · 40-49 → 5 · 50+ → 6.',
+  ballNoteExtra: 'Extra balls placed beyond the required amount have no effect on the exit.',
+  mapPanelTitle: 'Level Map (16 × 11 tiles)',
+  keysLmb: '(hold and drag) — paint the selected tile',
+  keysRmb: '(hold and drag) — erase (sets "empty")',
+  keysUndo: '— undo last stroke',
+  palPanelTitle: 'Tile Palette',
+  paletteNote: 'Right mouse button always erases (sets "empty"), regardless of the tile selected here.',
+  footerCredit: 'Reverse engineering and editor development by <b>DarkSoL41</b> (Discord: darksol41), with support and help from Claude AI (Anthropic).',
+  fileTooSmall: 'File too small for the PUTUP7.DAT format (must be a multiple of 184 bytes per level).',
+  loadedStatus: (name,size,n) => `Loaded: ${name} (${size} bytes) — found ${n} levels.`,
+  readFailed: 'Failed to read the file.',
+  savedStatus: 'Saved as PUTUP7_edited.DAT — replace the original file in the game folder with this one.',
+  exitUpdated: 'Exit spawn point updated.',
+  enemyUpdated: 'Enemy position updated.',
+  undidLevel: n => `Undid last change to level ${n}.`,
+  levelOption: n => `Level ${n}`,
+  hoverHalfTile: (c,r) => `column ${c}, row ${r} (half-tile)`,
+  hoverTileInfo: (r,c,label,raw) => `row ${r}, col ${c} — ${label} (raw=${raw})`,
+  hoverPlaced: (r,c,label,raw) => `row ${r}, col ${c} — placed: ${label} (raw=${raw})`,
+  exitCoordText: (x,y,rx,ry) => `column ${x}, row ${y}  (raw ${rx},${ry})`,
+  enemyRawText: v => `(byte=${v})`,
+  rawUnknown: v => `raw ${v} (unknown)`,
+  tiles: {
+    0:'empty', 1:'brick', 2:'monster wall', 3:'"?" block', 4:'secret wall',
+    5:'fire', 6:'ball', 7:'notched wall', 8:'exit', 9:'cherry',
+    10:'apple', 11:'pineapple', 12:'grape', 13:'heart (life)',
+  },
+},
+ru: {
+  pageTitle: 'Putup — редактор уровней v1.0',
+  mainTitle: '■ PUTUP — РЕДАКТОР УРОВНЕЙ (v1.0)',
+  openDat: 'Открыть .DAT',
+  levelLabel: 'Уровень:',
+  undo: 'Отменить (Ctrl+Z)',
+  save: 'Сохранить .DAT',
+  statusDefault: 'Загрузите PUTUP7.DAT, чтобы начать.',
+  hdrPanelTitle: 'Заголовок уровня (8 байт)',
+  enemyLabel: n => `Враг №${n}`,
+  enemyOptions: ['1-2 — рогач (горизонтальный)', '3-4 — шляпка (вертикальный)', '5-8 — смайлик (летающий)'],
+  placeOnMap: 'Кликнуть, чтобы поставить на карте',
+  placingClick: '● Кликните по карте...',
+  exitLabel: 'Точка появления выхода (байты 1-2)',
+  placeExit: 'Кликнуть, чтобы поставить выход',
+  ballNote: 'Кол-во шариков для выхода — НЕ в заголовке уровня.',
+  ballNoteRest: 'Судя по проверке в игре, зависит от номера уровня и жёстко закодировано в EXE (как старт игрока и число врагов), а не хранится в файле:',
+  ballNoteLevels: 'уровни 1-9 → 1 шарик · 10-19 → 2 · 20-29 → 3 · 30-39 → 4 · 40-49 → 5 · 50+ → 6.',
+  ballNoteExtra: 'Лишние поставленные шарики (сверх нужного числа) на выход не влияют.',
+  mapPanelTitle: 'Карта уровня (16 × 11 тайлов)',
+  keysLmb: '(зажать и водить) — рисовать выбранным тайлом',
+  keysRmb: '(зажать и водить) — стирать (ставит "пусто")',
+  keysUndo: '— отменить последний мазок',
+  palPanelTitle: 'Палитра тайлов',
+  paletteNote: 'Правая кнопка мыши всегда стирает (ставит "пусто"), независимо от выбранного здесь тайла.',
+  footerCredit: 'Реверс-инжиниринг формата и разработка редактора — <b>DarkSoL41</b> (Discord: darksol41), при поддержке и с помощью ИИ Claude (Anthropic).',
+  fileTooSmall: 'Файл слишком мал для формата PUTUP7.DAT (нужно кратно 184 байтам на уровень).',
+  loadedStatus: (name,size,n) => `Загружено: ${name} (${size} байт) — найдено ${n} уровней.`,
+  readFailed: 'Не удалось прочитать файл.',
+  savedStatus: 'Сохранено как PUTUP7_edited.DAT — замените исходный файл в папке игры этим файлом.',
+  exitUpdated: 'Точка появления выхода обновлена.',
+  enemyUpdated: 'Позиция врага обновлена.',
+  undidLevel: n => `Отменено последнее изменение уровня ${n}.`,
+  levelOption: n => `Уровень ${n}`,
+  hoverHalfTile: (c,r) => `столбец ${c}, строка ${r} (полутайл)`,
+  hoverTileInfo: (r,c,label,raw) => `строка ${r}, столбец ${c} — ${label} (raw=${raw})`,
+  hoverPlaced: (r,c,label,raw) => `строка ${r}, столбец ${c} — поставлено: ${label} (raw=${raw})`,
+  exitCoordText: (x,y,rx,ry) => `столбец ${x}, строка ${y}  (raw ${rx},${ry})`,
+  enemyRawText: v => `(байт=${v})`,
+  rawUnknown: v => `сырой ${v} (неизвестно)`,
+  tiles: {
+    0:'пусто', 1:'кирпич', 2:'стена для монстров', 3:'блок "?"', 4:'стена-секрет',
+    5:'огонь', 6:'шарик', 7:'стена с выемкой', 8:'выход', 9:'вишня',
+    10:'яблоко', 11:'ананас', 12:'виноград', 13:'сердце (жизнь)',
+  },
+},
+};
+let LANG = 'en'; // default language
+function t(key){ return I18N[LANG][key]; }
+
+// User-added tiles for experimenting with raw byte values not in the known
+// tile table (e.g. the unexplained 50/51/52/54/234 seen in real level data).
+const CUSTOM_TILES = {};
+function customColorFor(v){
+  // deterministic-but-distinct colour so repeated custom tiles are recognisable
+  const hue = (v * 47) % 360;
+  return `hsl(${hue}, 65%, 45%)`;
+}
+function tileInfo(v){
+  if (I18N[LANG].tiles[v] !== undefined){
+    return { label: I18N[LANG].tiles[v], color: TILE_COLOR[v] };
+  }
+  if (CUSTOM_TILES[v]) return CUSTOM_TILES[v];
+  return { label: t('rawUnknown')(v), color: customColorFor(v) };
+}
+
+// ---- Real sprites extracted from PUTUP1/4/5.DAT (SPRITES format, decoded via sub_163B3) ----
+const SPRITE_SRC = {"brick": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAZ0lEQVR4nM2SQQ6AIAwEp4Qn9sATOfSJJHjBSIioQIzumdk0zAqQNSmjMW8AiCbNAGY2XEIANw2XuGnyNwUCZOIEGeqChfirDeyuAXrvhHhzQTjgM92PP7G3le81vlxQXNc22izvYANEXR0fZ5XhYAAAAABJRU5ErkJggg==", "monwall": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxklEQVR4nJ2TSxLEIAhEIdVHZOERXXBEqphFEgU0U5lxY4Lw6PbDdA0TcfphQJXHj4n4DiBiLmJLPOZzLExUIjIzb0SkABfGVBwB8VvMXOxUsFNx56P6mpB2Tn0gHdBFyZElh31om44mnnIiYCz0sLqB1EbHNuMFJAEiEVAGlCtkxIuKtIlpAcpm4rcCE/EE/WqB3u/JI+BWsbOzAOr5Vr+AcrqlbdbMi7P46wTgsmOzdVHAROEK91m8Gg6xa4Iqz2P58zl/AHUEgRuWJxSaAAAAAElFTkSuQmCC", "qblock": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAcElEQVR4nK2TOw7AIAxDDeKIHjhkjhipnVLRJq0owRMiPOPwKVQ9kFDNwOhAs7GI/GIpBDAYjFIyhFqwiTMw+LlYSSjp5nNnsMPAtRBFf6uFBhEcgab9LdyKE2/jM4Fd3bLBjNItlOs39rUENQMDwAm6HSMjsyORxAAAAABJRU5ErkJggg==", "secwall": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkklEQVR4nM2SSQ7DIAxFHxFH9IIjeuEjWnIXzUASW62aTd8G4+EL+DQgxAUdMBR0ABzxdd1q1u29EZdwkUAJlFuc1fYcxEKCm2TplFSgi53iWdBNTvWlaqqYhwGauISZFe0fGNCAQH8bhk3gAV28vu/uNVD1tdXPmnEMZ2+V2piepnjorwUq/l1g9Xp248rjf/ACu31UxSXtwQoAAAAASUVORK5CYII=", "fire": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmElEQVR4nKWSSw4DIQxDTc7oRY+YBUeMlC7KfACDZlRLSIlfIj4BAPK+/EXe4r+a09DkAD645Og15ofsSdFOpkxfxKPnAMwBBCkb2PwtDzKDTAdyjJU38hJk1lrP3ZR2vASZkoxjWfASwTwLjwu+yK8pqGL1MQb+OwFucPcZBLfO6aDPpuA2UxfnX3ObC1cvpnmJCD3Gh/oC9zCDXQkPQasAAAAASUVORK5CYII=", "ball": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAXElEQVR4nO2TsQrAMAhEX4qfmKGfmCGfeGCXDCk1LumYA0Hx7hTBAjgbuHbEx+AY/GZgWbNN+Z3wPIoGLskleRt1xEs3AOhm1FpH0T/99AYv8QKF5J01iS2YDvAAlAUip9ScuGsAAAAASUVORK5CYII=", "notch": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAe0lEQVR4nM2SOw7AIAxDHxVHZMgRGXJEJLr0k1IIrbrUU5DihyUnADWVxFtpVABCKqkCqOp1Q8ycBxSBZWruvY2WWdTsBJgCPKMPaJzikAJQH33VSizgg6J3A3vXAKO9QJ4kkNN8q5sHNR5pOuZXgJH+Dti6tm20+nwHK8+FIm+/OWMhAAAAAElFTkSuQmCC", "notchfull": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAiUlEQVR4nM2SQQ7FIAhEnw1HZMERXXBEEv+mja3B9ptu+lYmMiM4FKBpKKu4OABFQxuAu18KqvWz1YmLwZaJQwONSM1G5KlV1WM8T+9TAxcZxIsdWIXwLhbNXwcoQGP2SXfY2eAFcrcDR9YAs7pCfejAuniMG/Y9+IdMvGQw4+sGe9bnNEZe78EP87IsFWgm0GEAAAAASUVORK5CYII=", "exit": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAXklEQVR4nO2SQQrAMAgENfhEH+lhn7hgT9JQUig29NQBEVlRF1SSKU0AyAAgZqadEBEZ3e2FRkTbwj5IZkXVd3nuOwe456q+5lXvmIUSDVC6pwH6zMLuCz5F/1d+zwH4t2UzWf6NcAAAAABJRU5ErkJggg==", "cherry": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdElEQVR4nL2SwQrAIAxDn8NP7MFP7MFPFNxlY3NadAoKXpImaasOyCycY0W8z0CSIElMPg9dNbkf4obJ5iUGQFcMpjrQK3nKoCMGcHy+cpLnvX2MXbzoIImAaiWy8MrgXQQQ7yQLB3zBBGNgC6exg3dWGMBPSm9Ecb2vC4kAAAAASUVORK5CYII=", "apple": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAnUlEQVR4nJWSQRKFIAxDH45H7KJH7KJHdMa/+ChFQSBsBJo0DSbgZAA5pNq7+/9DIY0E5JBCaGAogHF3a4lvn2TA8mrBd68dtMveiGYScEaiSAnsa/ZLKFlwICJgWU51SuTO4El29y45unyHqI24ZxxEjGz3BSa6i9Q/1nZRrsOV7krjGVeg5BHWYitkCBmsiMTarXcBoGao1QM+a36pgzl/VF6AgwAAAABJRU5ErkJggg==", "pineapple": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoklEQVR4nJ1SQQ7AIAiri0/ksCd64Ikk7jBYkIkuIzEUjLVFC4COSZDQg7nyq2+94gnioaz2hAMBAKA5fLo64pQgknhbREPNzAlBpmSiaE+gcrOh5gRG4m/1cSYEIvLgWut0cLHXAXQR6iLUm2LLtv9a7c5FD6cubiWc7h2mxgaT5SyKyvytANHz5xno2ipY3g7gWHne+Qf0H8RX4MrDs6/iAmLsf7V7wm6lAAAAAElFTkSuQmCC", "grape": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtUlEQVR4nKVSQQrDMAxTR57oQ56og58oyA5LvDhpKd0EBsfEWJJ9AGh4Cn7T1z/NAFB+bq43DGQCe8ecj2aTxbOtIdNWS8FPmKydMiheYrJMnT0jn3HgYgsywd0n1jVkVFSAgJllE8eEwWBFHc51H6DJA5kawaSVYKrJtPkTEgjGhDMmXA5g/C1rgWDSfofLO5jZyJT0z/nRtW2UR/O6iY3B+OTuoXPV+5MEgonR2fSQkA7kId7y+H51KGZRcQAAAABJRU5ErkJggg==", "enemy_rogach": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAnElEQVR4nKVTSw4FIQjrTDhiFx5xFhzRZN5GfKA4vg+JiaG0NKDAn3E8gbXW2+4icmT5JdFOlsd19fyZFRQAopp2LbuuHDoYRo8NeCjKyJOAi9PbW4XZVtUJk6cCtnlEtRI2F4ZIshO5W9UooG3iJPv9K4FPwhz+LJA5ky2pDZY6dwfcXxiH5jdiZNXZwTuRva4NOQoAIOfVrYgWLwbSkAvcgyyiAAAAAElFTkSuQmCC", "enemy_shlyapka": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAf0lEQVR4nK2RSw6AIAxEB9MjduERWXDEJrgRUEr5iG9lJtPpUIEKEYkiEkda4qiNRJS/Lc0MuE1qS0szWX2CqwU2jAAQiJT/JTSHz0ZQKEH5Br3NqiUXrzriKq67uVH/SQjk7AaD4QR9GZrGA9ED08dVCHMU5m7A9l/4pcVWyAUcFl02qXMKHwAAAABJRU5ErkJggg==", "enemy_smile": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmElEQVR4nKVSMQ4DMQgjkZ/I0Cd24ImW6FAll0sA9VRPxDLERjRJQNLXN4CWaVOo0lXvgx6BpCvrAamt2fj6vs3iCCFJavgrYIf+RmSN1aD+tHnX9kr4C/o+EWZh1p0fPTjsqYpQHLA2RaOmHDHTCKuraj/lDgBrUZwVR6bLMn3c/6h3TeogspzFSA7pLfOGJy5ujfX3KX8AzyhlGoPCWEAAAAAASUVORK5CYII=", "exit_tile": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAa0lEQVR4nMWSMQ7AIAgAz4YnMvhEHklCl2odbNrA0FvQoBcQm7oHBQSAnrxtl8AsZ+hYvQIqb6DucSy2wIi5forrOeAWAHTajEbM/S6/FSzmr+wrSAvWXkcbb1SnIACqecn/P1GGKYsMU5YTp9U1KMElUskAAAAASUVORK5CYII=", "exit_marker": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAXklEQVR4nO2SQQrAMAgENfhEH+lhn7hgT9JQUig29NQBEVlRF1SSKU0AyAAgZqadEBEZ3e2FRkTbwj5IZkXVd3nuOwe456q+5lXvmIUSDVC6pwH6zMLuCz5F/1d+zwH4t2UzWf6NcAAAAABJRU5ErkJggg==", "heart": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjUlEQVR4nM2TQQ6AIAwEF8MTe/CJHPrEJniQIhRElIubGDBlh6UEByBiQduK+R8Ar5NgCrv51zoRnUbmK0EuijQGO+dklATKRyjNpdEmKyEV4KsygL0fraukfcgA27AZVU18k6LcvQLMpLBX2CQYQXrmBqAQG/POrIq9T4hiSKMQddcAiA6D5ywPOwPAAQIbOk0J9XBRAAAAAElFTkSuQmCC", "player_start": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAlElEQVR4nKWSQQ7EIAwDHcQTOfBEDjwRaXtYZWUMoVvVUg+ExmEwhkBjjA+vc862+y/tGrXZ6621pb5tPn1qkrj56E5ikwmBOSPmUsq0Tk+n6ymWS3yq1wY/zn8xeu8AgFqrTQauu6y9MVSU/e07OB1Zo1sM+Pk6Y2SmCAZ8uXnKycS13AVzKqvWec/URCdwvBohAFyib7pq0kMUeQAAAABJRU5ErkJggg=="};
+const SPRITES = {};
+let spritesLoaded = 0;
+const spriteKeys = Object.keys(SPRITE_SRC);
+function preloadSprites(done){
+  spriteKeys.forEach(k => {
+    const img = new Image();
+    img.onload = () => { spritesLoaded++; if (spritesLoaded === spriteKeys.length) done(); };
+    img.src = SPRITE_SRC[k];
+    SPRITES[k] = img;
+  });
+}
+// tile value -> sprite key (0 = empty, drawn as black)
+const TILE_SPRITE = {
+  1:'brick', 2:'monwall', 3:'qblock', 4:'secwall', 5:'fire',
+  6:'ball', 7:'notch', 8:'exit_tile', 9:'cherry', 10:'apple',
+  11:'pineapple', 12:'grape', 13:'heart'
+};
+// enemy type -> sprite key
+function enemySprite(type){
+  if (type <= 2) return 'enemy_rogach';    // 1-2: рогач (горизонтальный)
+  if (type <= 4) return 'enemy_shlyapka';  // 3-4: шляпка (вертикальный)
+  return 'enemy_smile';                    // 5-8: смайлик (летающий)
+}
+
+
+let fileBytes = null;      // Uint8Array of the whole loaded file
+let numLevels = 0;
+let currentLevel = 1;      // 1-based
+let selectedTileValue = 0; // currently chosen paint value
+let lastLoadedFile = null; // { name, size, numLevels } — kept so the status line can be re-translated on language switch
+
+// undo support: snapshot the current level's 184-byte record before a stroke begins
+let undoStack = [];        // array of {level, bytes: Uint8Array(184)}
+const UNDO_LIMIT = 50;
+let strokeActive = false;
+let strokeButton = null;   // 0 = left(paint), 2 = right(erase)
+let strokeSnapshotTaken = false;
+
+const fileInput = document.getElementById('fileInput');
+const fileTrigger = document.getElementById('fileTrigger');
+const fileNameShown = document.getElementById('fileNameShown');
+fileTrigger.addEventListener('click', () => fileInput.click());
+const levelSel  = document.getElementById('levelSel');
+const saveBtn   = document.getElementById('saveBtn');
+const undoBtn   = document.getElementById('undoBtn');
+const statusEl  = document.getElementById('status');
+const headerHex = document.getElementById('headerHex');
+const canvas    = document.getElementById('grid');
+const ctx       = canvas.getContext('2d');
+const hoverInfo = document.getElementById('hoverInfo');
+const paletteEl = document.getElementById('palette');
+const legendNote = document.getElementById('legendNote');
+
+// i18n element refs
+const mainTitleEl = document.getElementById('mainTitle');
+const fileTriggerLabelEl = document.getElementById('fileTriggerLabel');
+const levelLabelEl = document.getElementById('levelLabel');
+const undoLabelEl = document.getElementById('undoLabel');
+const saveLabelEl = document.getElementById('saveLabel');
+const hdrPanelTitleEl = document.getElementById('hdrPanelTitle');
+const exitLabelEl = document.getElementById('exitLabel');
+const ballNoteBoldEl = document.getElementById('ballNoteBold');
+const ballNoteRestEl = document.getElementById('ballNoteRest');
+const ballNoteLevelsEl = document.getElementById('ballNoteLevels');
+const ballNoteExtraEl = document.getElementById('ballNoteExtra');
+const mapPanelTitleEl = document.getElementById('mapPanelTitle');
+const keysLmbEl = document.getElementById('keysLmb');
+const keysRmbEl = document.getElementById('keysRmb');
+const keysUndoEl = document.getElementById('keysUndo');
+const palPanelTitleEl = document.getElementById('palPanelTitle');
+const footerCreditEl = document.getElementById('footerCredit');
+const langEnBtn = document.getElementById('langEnBtn');
+const langRuBtn = document.getElementById('langRuBtn');
+
+function setStatus(msg, isErr){
+  statusEl.textContent = msg;
+  statusEl.className = 'tb-group tb-status' + (isErr ? ' err' : '');
+}
+
+function buildPalette(){
+  paletteEl.innerHTML = '';
+  const allIds = [...Object.keys(TILE_COLOR), ...Object.keys(CUSTOM_TILES)]
+    .map(k => parseInt(k,10))
+    .sort((a,b) => a - b);
+  allIds.forEach(v => {
+    const info = tileInfo(v);
+    const el = document.createElement('div');
+    el.className = 'swatch' + (v === selectedTileValue ? ' selected' : '') + (CUSTOM_TILES[v] ? ' custom' : '');
+    el.dataset.val = v;
+    const key = TILE_SPRITE[v];
+    const chip = (key && SPRITE_SRC[key])
+      ? `<img class="chip" src="${SPRITE_SRC[key]}" style="image-rendering:pixelated;width:18px;height:18px;background:#000;border:1px solid rgba(255,255,255,.15)">`
+      : `<span class="chip" style="background:${info.color}"></span>`;
+    el.innerHTML = `${chip}<span>${info.label}</span><span class="code">${v}</span>`;
+    el.addEventListener('click', () => {
+      selectedTileValue = v;
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+    paletteEl.appendChild(el);
+  });
+  legendNote.textContent = t('paletteNote');
+}
+
+function recordOffset(levelNumber){
+  return (levelNumber - 1) * RECORD_SIZE;
+}
+
+function getMapByte(levelNumber, row, col){
+  // on-disk storage is COLUMN-MAJOR: index = col*MAP_ROWS + row
+  const base = recordOffset(levelNumber) + HEADER_SIZE;
+  return fileBytes[base + col * MAP_ROWS + row];
+}
+function setMapByte(levelNumber, row, col, value){
+  const base = recordOffset(levelNumber) + HEADER_SIZE;
+  fileBytes[base + col * MAP_ROWS + row] = value;
+}
+function getHeaderBytes(levelNumber){
+  const base = recordOffset(levelNumber);
+  return fileBytes.slice(base, base + HEADER_SIZE);
+}
+function setHeaderByte(levelNumber, idx, value){
+  const base = recordOffset(levelNumber);
+  fileBytes[base + idx] = value;
+}
+
+function drawGrid(){
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0,0,canvas.width, canvas.height);
+  // black background
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  for (let r = 0; r < MAP_ROWS; r++){
+    for (let c = 0; c < MAP_COLS; c++){
+      const v = getMapByte(currentLevel, r, c);
+      const key = TILE_SPRITE[v];
+      if (key && SPRITES[key] && SPRITES[key].complete){
+        ctx.drawImage(SPRITES[key], c*CELL, r*CELL, CELL, CELL);
+      } else if (v !== 0){
+        // fallback color for anything without a sprite
+        ctx.fillStyle = tileInfo(v).color;
+        ctx.fillRect(c*CELL, r*CELL, CELL, CELL);
+      }
+      ctx.strokeStyle = 'rgba(80,140,80,0.18)';
+      ctx.strokeRect(c*CELL+0.5, r*CELL+0.5, CELL-1, CELL-1);
+    }
+  }
+  drawPlayerStart();
+  drawExitSpawn();
+  drawEnemyOverlay(1);
+  drawEnemyOverlay(2);
+  drawHoverPreview();
+}
+
+// The player always starts at the same fixed cell (row 1, col 1) — this is
+// not stored anywhere in the level header, it's constant across all levels.
+const PLAYER_START = { r: 1, c: 1 };
+function drawPlayerStart(){
+  const px = PLAYER_START.c * CELL, py = PLAYER_START.r * CELL;
+  if (SPRITES.player_start && SPRITES.player_start.complete){
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(SPRITES.player_start, px, py, CELL, CELL);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.strokeStyle = '#ffcc33';
+  ctx.setLineDash([3,2]);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(px+1, py+1, CELL-2, CELL-2);
+  ctx.restore();
+}
+
+function drawExitSpawn(){
+  const ex = getExit(currentLevel);
+  // raw header bytes are pixel-position/16 (top-left convention — same as
+  // enemy coordinates), so the sprite's top-left goes exactly at (x*CELL, y*CELL).
+  const px = ex.x * CELL, py = ex.y * CELL;
+  if (SPRITES.exit_marker && SPRITES.exit_marker.complete){
+    // exit_marker already has its black background baked out as transparent,
+    // so remaining pixels (white bars, red "EXIT" text) draw fully opaque —
+    // clearly visible even sitting on top of a brick.
+    ctx.drawImage(SPRITES.exit_marker, px, py, CELL, CELL);
+  }
+  ctx.save();
+  ctx.strokeStyle = '#35d7d1';
+  ctx.setLineDash([4,3]);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(px+1, py+1, CELL-2, CELL-2);
+  ctx.restore();
+}
+
+function drawEnemyOverlay(slot){
+  const e = getEnemy(currentLevel, slot);
+  // raw header bytes are pixel-position/16 (top-left convention), so the
+  // sprite's top-left goes exactly at (x*CELL, y*CELL); no extra centering.
+  const px = e.x * CELL, py = e.y * CELL;
+  const key = enemySprite(e.type);
+  if (SPRITES[key] && SPRITES[key].complete){
+    ctx.drawImage(SPRITES[key], px, py, CELL, CELL);
+  }
+  // slot badge
+  const bx = px + CELL - 11, by = py + 2;
+  ctx.save();
+  ctx.fillStyle = slot === 1 ? '#ff3366' : '#3399ff';
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(bx+4, by+5, 6, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 9px monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(slot, bx+4, by+5);
+  ctx.restore();
+}
+
+function categoryFor(v){
+  if (v <= 2) return 1;
+  if (v <= 4) return 3;
+  return 5;
+}
+
+function getEnemy(levelNumber, slot){
+  // slot: 1 or 2. Returns {type, x, y} where x,y are REAL tile coords (float, since raw is half-tile).
+  const h = getHeaderBytes(levelNumber);
+  if (slot === 1) return { type: h[2], x: h[3] / 2, y: h[4] / 2 };
+  return { type: h[5], x: h[6] / 2, y: h[7] / 2 };
+}
+function setEnemyPos(levelNumber, slot, realX, realY){
+  const rawX = Math.max(0, Math.min(255, Math.round(realX * 2)));
+  const rawY = Math.max(0, Math.min(255, Math.round(realY * 2)));
+  if (slot === 1){ setHeaderByte(levelNumber, 3, rawX); setHeaderByte(levelNumber, 4, rawY); }
+  else { setHeaderByte(levelNumber, 6, rawX); setHeaderByte(levelNumber, 7, rawY); }
+}
+
+// Exit spawn point: header bytes 0 (X) and 1 (Y), stored in half-tiles (real = raw/2).
+// Confirmed against levels 1-3 (col10/row8, col14/row8, col4/row9).
+function getExit(levelNumber){
+  const h = getHeaderBytes(levelNumber);
+  return { x: h[0] / 2, y: h[1] / 2 };
+}
+function setExitPos(levelNumber, realX, realY){
+  const rawX = Math.max(0, Math.min(255, Math.round(realX * 2)));
+  const rawY = Math.max(0, Math.min(255, Math.round(realY * 2)));
+  setHeaderByte(levelNumber, 0, rawX);
+  setHeaderByte(levelNumber, 1, rawY);
+}
+
+let placingSlot = null; // null, 1, or 2
+
+function refreshHeaderDisplay(){
+  const h = getHeaderBytes(currentLevel);
+  const hex = Array.from(h).map(b => b.toString(16).padStart(2,'0')).join(' ');
+  headerHex.value = hex;
+  enemy1Type.value = String(categoryFor(h[2]));
+  enemy2Type.value = String(categoryFor(h[5]));
+  enemy1Raw.textContent = t('enemyRawText')(h[2]);
+  enemy2Raw.textContent = t('enemyRawText')(h[5]);
+  const ex = getExit(currentLevel);
+  exitCoordEl.textContent = t('exitCoordText')(ex.x, ex.y, h[0], h[1]);
+}
+
+const enemy1Type = document.getElementById('enemy1Type');
+const enemy2Type = document.getElementById('enemy2Type');
+const enemy1Raw = document.getElementById('enemy1Raw');
+const enemy2Raw = document.getElementById('enemy2Raw');
+const enemy1Label = document.getElementById('enemy1Label');
+const enemy2Label = document.getElementById('enemy2Label');
+const place1Btn  = document.getElementById('place1Btn');
+const place2Btn  = document.getElementById('place2Btn');
+const placeExitBtn = document.getElementById('placeExitBtn');
+const exitCoordEl  = document.getElementById('exitCoord');
+let placingExit = false;
+placeExitBtn.addEventListener('click', () => {
+  if (!fileBytes) return;
+  placingExit = !placingExit;
+  placingSlot = null;
+  updatePlaceButtons();
+});
+
+const CATEGORY_DEFAULT = { 1: 1, 3: 3, 5: 5 };
+
+enemy1Type.addEventListener('change', () => {
+  if (!fileBytes) return;
+  setHeaderByte(currentLevel, 2, CATEGORY_DEFAULT[parseInt(enemy1Type.value,10)]);
+  refreshHeaderDisplay();
+  drawGrid();
+});
+enemy2Type.addEventListener('change', () => {
+  if (!fileBytes) return;
+  setHeaderByte(currentLevel, 5, CATEGORY_DEFAULT[parseInt(enemy2Type.value,10)]);
+  refreshHeaderDisplay();
+  drawGrid();
+});
+place1Btn.addEventListener('click', () => {
+  if (!fileBytes) return;
+  placingSlot = (placingSlot === 1) ? null : 1;
+  placingExit = false;
+  updatePlaceButtons();
+});
+place2Btn.addEventListener('click', () => {
+  if (!fileBytes) return;
+  placingSlot = (placingSlot === 2) ? null : 2;
+  placingExit = false;
+  updatePlaceButtons();
+});
+function updatePlaceButtons(){
+  place1Btn.querySelector('.place-label').textContent = placingSlot === 1 ? t('placingClick') : t('placeOnMap');
+  place2Btn.querySelector('.place-label').textContent = placingSlot === 2 ? t('placingClick') : t('placeOnMap');
+  placeExitBtn.querySelector('.place-exit-label').textContent = placingExit ? t('placingClick') : t('placeExit');
+  canvas.style.cursor = (placingSlot || placingExit) ? 'cell' : 'crosshair';
+  if (!placingSlot && !placingExit && hoverHalf){ hoverHalf = null; if (fileBytes) drawGrid(); }
+}
+
+function cellFromEvent(e){
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const c = Math.floor(x / CELL);
+  const r = Math.floor(y / CELL);
+  if (r < 0 || r >= MAP_ROWS || c < 0 || c >= MAP_COLS) return null;
+  return { r, c };
+}
+
+// Enemies and the exit spawn point are stored at half-tile (16px) resolution
+// in the file (raw byte = pixel/16), so placement uses a finer 16x16 grid
+// rather than snapping to a full 32x32 tile cell.
+const HALF = CELL / 2; // 16px
+function halfCellFromEvent(e){
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const c16 = Math.floor(x / HALF);
+  const r16 = Math.floor(y / HALF);
+  const maxC16 = MAP_COLS * 2, maxR16 = MAP_ROWS * 2;
+  if (r16 < 0 || r16 >= maxR16 || c16 < 0 || c16 >= maxC16) return null;
+  // tile-unit coordinates in steps of 0.5 (matches getExit/getEnemy's real-coordinate convention)
+  return { c: c16 / 2, r: r16 / 2, px: c16 * HALF, py: r16 * HALF };
+}
+
+function beginStrokeSnapshotIfNeeded(){
+  if (strokeSnapshotTaken) return;
+  const base = recordOffset(currentLevel);
+  const snap = fileBytes.slice(base, base + RECORD_SIZE);
+  undoStack.push({ level: currentLevel, bytes: snap });
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  strokeSnapshotTaken = true;
+  undoBtn.disabled = false;
+}
+
+function paintAt(e, button){
+  const cell = cellFromEvent(e);
+  if (!cell) return;
+  const value = (button === 2) ? 0 : selectedTileValue; // right click = erase
+  beginStrokeSnapshotIfNeeded();
+  setMapByte(currentLevel, cell.r, cell.c, value);
+  drawGrid();
+  const info = tileInfo(value);
+  hoverInfo.textContent = t('hoverPlaced')(cell.r, cell.c, info.label, value);
+}
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+canvas.addEventListener('mousedown', (e) => {
+  if (!fileBytes) return;
+  if (placingExit){
+    const cell = halfCellFromEvent(e);
+    if (!cell) return;
+    beginStrokeSnapshotIfNeeded();
+    setExitPos(currentLevel, cell.c, cell.r); // half-tile (16px) resolution, matches real file convention
+    strokeSnapshotTaken = false;
+    placingExit = false;
+    updatePlaceButtons();
+    drawGrid();
+    refreshHeaderDisplay();
+    setStatus(t('exitUpdated'));
+    return;
+  }
+  if (placingSlot){
+    const cell = halfCellFromEvent(e);
+    if (!cell) return;
+    beginStrokeSnapshotIfNeeded();
+    setEnemyPos(currentLevel, placingSlot, cell.c, cell.r); // half-tile (16px) resolution, matches real file convention
+    strokeSnapshotTaken = false;
+    placingSlot = null;
+    updatePlaceButtons();
+    drawGrid();
+    refreshHeaderDisplay();
+    setStatus(t('enemyUpdated'));
+    return;
+  }
+  if (e.button !== 0 && e.button !== 2) return;
+  strokeActive = true;
+  strokeButton = e.button;
+  strokeSnapshotTaken = false;
+  paintAt(e, e.button);
+});
+
+window.addEventListener('mouseup', () => {
+  strokeActive = false;
+  strokeButton = null;
+  strokeSnapshotTaken = false;
+});
+
+let hoverHalf = null;
+
+function drawHoverPreview(){
+  if (!hoverHalf || !(placingSlot || placingExit)) return;
+  const { px, py } = hoverHalf;
+  ctx.save();
+  ctx.strokeStyle = placingExit ? '#35d7d1' : (placingSlot === 1 ? '#ff3366' : '#3399ff');
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4,3]);
+  // the outline matches the sprite's actual footprint (CELL x CELL, same as
+  // when drawn), even though its top-left corner can snap to a half-tile (16px)
+  ctx.strokeRect(px+1, py+1, CELL-2, CELL-2);
+  ctx.restore();
+}
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!fileBytes) return;
+  if (strokeActive){
+    paintAt(e, strokeButton);
+    return;
+  }
+  if (placingSlot || placingExit){
+    const half = halfCellFromEvent(e);
+    hoverHalf = half;
+    drawGrid(); // redraw map + a small dashed 16x16 square showing exactly where the click will place it
+    if (half){
+      hoverInfo.textContent = t('hoverHalfTile')(half.c, half.r);
+    } else {
+      hoverInfo.textContent = '\u00a0';
+    }
+    return;
+  }
+  const cell = cellFromEvent(e);
+  if (!cell){
+    hoverInfo.textContent = '\u00a0';
+    return;
+  }
+  const v = getMapByte(currentLevel, cell.r, cell.c);
+  const info = tileInfo(v);
+  hoverInfo.textContent = t('hoverTileInfo')(cell.r, cell.c, info.label, v);
+});
+
+canvas.addEventListener('mouseleave', () => {
+  hoverInfo.textContent = '\u00a0';
+  if (hoverHalf){ hoverHalf = null; if (placingSlot || placingExit) drawGrid(); }
+});
+
+function doUndo(){
+  if (undoStack.length === 0) return;
+  const entry = undoStack.pop();
+  const base = recordOffset(entry.level);
+  fileBytes.set(entry.bytes, base);
+  if (entry.level === currentLevel){
+    drawGrid();
+    refreshHeaderDisplay();
+  }
+  undoBtn.disabled = undoStack.length === 0;
+  setStatus(t('undidLevel')(entry.level));
+}
+
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){
+    e.preventDefault();
+    doUndo();
+  }
+});
+undoBtn.addEventListener('click', doUndo);
+
+function populateLevelSelect(){
+  levelSel.innerHTML = '';
+  for (let i = 1; i <= numLevels; i++){
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = t('levelOption')(i);
+    levelSel.appendChild(opt);
+  }
+  levelSel.disabled = false;
+}
+
+levelSel.addEventListener('change', () => {
+  currentLevel = parseInt(levelSel.value, 10);
+  drawGrid();
+  refreshHeaderDisplay();
+});
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  fileNameShown.textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = () => {
+    fileBytes = new Uint8Array(reader.result);
+    numLevels = Math.floor(fileBytes.length / RECORD_SIZE);
+    if (numLevels < 1){
+      setStatus(t('fileTooSmall'), true);
+      fileBytes = null;
+      return;
+    }
+    currentLevel = 1;
+    undoStack = [];
+    undoBtn.disabled = true;
+    populateLevelSelect();
+    drawGrid();
+    refreshHeaderDisplay();
+    saveBtn.disabled = false;
+    lastLoadedFile = { name: file.name, size: fileBytes.length, numLevels };
+    setStatus(t('loadedStatus')(file.name, fileBytes.length, numLevels));
+  };
+  reader.onerror = () => setStatus(t('readFailed'), true);
+  reader.readAsArrayBuffer(file);
+});
+
+saveBtn.addEventListener('click', () => {
+  if (!fileBytes) return;
+  const blob = new Blob([fileBytes], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'PUTUP7_edited.DAT';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  setStatus(t('savedStatus'));
+});
+
+function updateEnemySelectOptions(){
+  const opts = t('enemyOptions');
+  [enemy1Type, enemy2Type].forEach(sel => {
+    Array.from(sel.options).forEach((o, i) => { o.textContent = opts[i]; });
+  });
+}
+
+function applyLanguage(lang){
+  LANG = lang;
+  document.documentElement.lang = lang;
+  document.title = t('pageTitle');
+  mainTitleEl.textContent = t('mainTitle');
+  fileTriggerLabelEl.textContent = t('openDat');
+  levelLabelEl.textContent = t('levelLabel');
+  undoLabelEl.textContent = t('undo');
+  saveLabelEl.textContent = t('save');
+  hdrPanelTitleEl.textContent = t('hdrPanelTitle');
+  enemy1Label.querySelector('.lbl-text').textContent = t('enemyLabel')(1);
+  enemy2Label.querySelector('.lbl-text').textContent = t('enemyLabel')(2);
+  updateEnemySelectOptions();
+  exitLabelEl.textContent = t('exitLabel');
+  ballNoteBoldEl.textContent = t('ballNote');
+  ballNoteRestEl.textContent = t('ballNoteRest');
+  ballNoteLevelsEl.textContent = t('ballNoteLevels');
+  ballNoteExtraEl.textContent = t('ballNoteExtra');
+  mapPanelTitleEl.textContent = t('mapPanelTitle');
+  keysLmbEl.textContent = t('keysLmb');
+  keysRmbEl.textContent = t('keysRmb');
+  keysUndoEl.textContent = t('keysUndo');
+  palPanelTitleEl.textContent = t('palPanelTitle');
+  footerCreditEl.innerHTML = t('footerCredit');
+  updatePlaceButtons();
+  langEnBtn.classList.toggle('active', lang === 'en');
+  langRuBtn.classList.toggle('active', lang === 'ru');
+  buildPalette();
+  if (fileBytes){
+    const keepLevel = currentLevel;
+    populateLevelSelect();
+    levelSel.value = keepLevel;
+    currentLevel = keepLevel;
+    refreshHeaderDisplay();
+    drawGrid();
+    if (lastLoadedFile){
+      setStatus(t('loadedStatus')(lastLoadedFile.name, lastLoadedFile.size, lastLoadedFile.numLevels));
+    }
+  } else {
+    setStatus(t('statusDefault'));
+  }
+  hoverInfo.textContent = '\u00a0';
+}
+
+langEnBtn.addEventListener('click', () => applyLanguage('en'));
+langRuBtn.addEventListener('click', () => applyLanguage('ru'));
+
+preloadSprites(() => {
+  buildPalette();
+  if (fileBytes) drawGrid();
+});
+applyLanguage('en'); // default language on load
+</script>
+
+</body>
+</html>
