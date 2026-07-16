@@ -101,4 +101,5 @@ something the editor forgot to expose.
 
 Reverse engineering and editor development by **DarkSoL41**
 (Discord: darksol41), with support and help from Claude AI (Anthropic).
+
 <sup>If you’d like to support me financially, BTC address: bc1qp476rmcaapl6n6xjvg2la50cfw3kwvxe8sj0m5
