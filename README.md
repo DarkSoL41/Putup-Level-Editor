@@ -33,7 +33,7 @@ The editor opens `PUTUP7.DAT` — the file that stores every level's layout
 
 ## Getting started
 
-1. Open `putup_level_editor_v1.0.html` in your browser (double-click it,
+1. Open `putup_level_editor.html` in your browser (double-click it,
    or drag it into a browser window — no server needed).
 2. Click **Open .DAT** and select your copy of `PUTUP7.DAT` from the game
    folder.
@@ -102,4 +102,16 @@ something the editor forgot to expose.
 Reverse engineering and editor development by **DarkSoL41**
 (Discord: darksol41), with support and help from Claude AI (Anthropic).
 
-<sup>If you’d like to support me financially, BTC address: bc1qp476rmcaapl6n6xjvg2la50cfw3kwvxe8sj0m5
+## Legal
+
+This is an unofficial, free, non-commercial fan tool. It is not affiliated with or
+endorsed by the authors or publishers of *Putup*. The game, its name, graphics and
+levels belong to their respective owners.
+
+**What is in this package.** The game itself is **not** included: you need your own
+copy of `PUTUP7.DAT`. The only material from the game inside the editor is a small
+set of sprites (tiles, enemies, the exit, the player) embedded in the HTML file and
+used solely to draw the map.
+
+No warranty of any kind. Keep a backup of your original game files.
+If you are a rights holder and want something changed or removed, contact me on Discord (`darksol41`) and I will do it.
